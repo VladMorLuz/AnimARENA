@@ -1,0 +1,338 @@
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AnimARENA - PORRADARIA</title>
+    <style>
+      :root {
+        --bg-color: #0a0a0a;
+        --panel-bg: #1e1e1e;
+        --text-color: #f1f1f1;
+        --accent: #e53935;
+        --energy: #ffb300; 
+      }
+      
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: 'Segoe UI', sans-serif;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* =========================================
+         🎭 O PALCO 
+         ========================================= */
+      .stage-container {
+        flex: 1; 
+        background-color: #222; 
+        background-image: radial-gradient(circle at center, #333 0%, #111 100%); 
+        position: relative;
+        display: flex;
+        justify-content: center;
+        gap: 120px; 
+        align-items: flex-end;
+        padding-bottom: 20px;
+        border-bottom: 4px solid #555;
+      }
+
+      .sprite {
+        width: 250px; 
+        height: 350px;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: bottom center;
+        transform: translateX(0px) scaleX(var(--flip)) scale(1);
+        transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.2s ease-out;
+      }
+
+      #sprite-p1 { --flip: -1; --dir: 1; }  
+      #sprite-p2 { --flip: 1;  --dir: -1; } 
+
+      .attacking {
+        transform: translateX(calc(80px * var(--dir))) scaleX(var(--flip)) scale(1.15);
+        z-index: 10;    
+        filter: drop-shadow(0 0 15px rgba(229, 57, 53, 0.6)); 
+      }
+
+      .taking-hit {
+        transform: translateX(calc(-30px * var(--dir))) scaleX(var(--flip)) scale(1);
+        filter: brightness(0.6) sepia(1) hue-rotate(-50deg) saturate(5) drop-shadow(0 0 20px red); 
+      }
+
+      /* =========================================
+         🎛️ PAINEL DE CONTROLE TURBINADO
+         ========================================= */
+      .control-panel { height: 40%; background-color: var(--panel-bg); display: flex; padding: 20px; gap: 20px; }
+      
+      .fighter-status { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+      
+      /* Header com Foto, Nome e Classe */
+      .fighter-header { display: flex; align-items: center; gap: 15px; }
+      .fighter-thumb { width: 56px; height: 56px; border-radius: 8px; border: 2px solid #444; background-size: cover; background-position: center; background-color: #333; flex-shrink: 0; }
+      .fighter-info { display: flex; flex-direction: column; }
+      .fighter-name { font-size: 1.4rem; font-weight: bold; line-height: 1.1; }
+      .fighter-meta { font-size: 0.85rem; color: #aaa; text-transform: uppercase; margin-top: 3px; letter-spacing: 0.5px; }
+      
+      #status-p2 .fighter-header { flex-direction: row-reverse; text-align: right; }
+      
+      .bar-bg { background-color: #111; width: 100%; border-radius: 4px; position: relative; border: 2px solid #444; overflow: hidden; }
+      .hp-bar-bg { height: 26px; }
+      .en-bar-bg { height: 18px; border-color: #333; }
+      
+      .bar-fill { height: 100%; transition: width 0.3s ease; }
+      .hp-bar-fill { background-color: var(--accent); }
+      .en-bar-fill { background-color: var(--energy); }
+      
+      .bar-text { position: absolute; width: 100%; text-align: center; font-weight: bold; text-shadow: 1px 1px 2px black; font-size: 0.85rem; top: 50%; transform: translateY(-50%); }
+      .en-text { font-size: 0.75rem; color: white; }
+
+      .fighter-skills { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+      #status-p2 .fighter-skills { justify-content: flex-end; }
+      .skill-badge { background-color: #2a2a2a; color: #ccc; border: 1px solid #444; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+
+      .center-action { flex: 2; display: flex; flex-direction: column; gap: 15px; border-left: 2px solid #333; border-right: 2px solid #333; padding: 0 20px; }
+      .turn-indicator { text-align: center; font-size: 1.2rem; font-weight: bold; color: #4CAF50; text-transform: uppercase; }
+      .action-buttons { display: flex; gap: 10px; justify-content: center; }
+      button { background-color: var(--accent); color: white; border: none; padding: 15px 30px; font-size: 18px; font-weight: bold; cursor: pointer; border-radius: 5px; transition: 0.2s; }
+      button:hover { background-color: #b71c1c; }
+      button:disabled { background-color: #555; cursor: not-allowed; color: #888; }
+      .combat-log { flex: 1; background-color: #111; border: 1px solid #444; border-radius: 4px; padding: 10px; overflow-y: auto; font-family: monospace; font-size: 14px; display: flex; flex-direction: column; gap: 5px; }
+      .log-entry { border-bottom: 1px dashed #333; padding-bottom: 5px; }
+      .btn-fugir { background-color: #555; font-size: 12px; padding: 5px 10px; margin-top: auto; align-self: center; }
+    </style>
+  </head>
+  <body>
+
+    <div class="stage-container" id="stage-bg">
+      <div class="sprite" id="sprite-p1"></div>
+      <div class="sprite" id="sprite-p2"></div>
+    </div>
+
+    <div class="control-panel">
+      
+      <div class="fighter-status" id="status-p1">
+        <div class="fighter-header">
+          <div class="fighter-thumb" id="thumb-p1"></div>
+          <div class="fighter-info">
+            <div class="fighter-name" id="name-p1">Player 1</div>
+            <div class="fighter-meta">Nv. <span id="nv-p1">-</span> | <span id="class-p1">Classe</span></div>
+          </div>
+        </div>
+        
+        <div class="bar-bg hp-bar-bg">
+          <div class="bar-fill hp-bar-fill" id="hp-fill-p1"></div>
+          <div class="bar-text" id="hp-text-p1">--/-- HP</div>
+        </div>
+        
+        <div class="bar-bg en-bar-bg">
+          <div class="bar-fill en-bar-fill" id="en-fill-p1"></div>
+          <div class="bar-text en-text" id="en-text-p1">⚡ --/--</div>
+        </div>
+
+        <div class="fighter-skills" id="skills-p1">
+          </div>
+      </div>
+
+      <div class="center-action">
+        <div class="turn-indicator" id="turn-indicator">CARREGANDO...</div>
+        
+        <div class="action-buttons">
+          <button id="btn-atacar">Atacar (Rolar D20)</button>
+        </div>
+
+        <div class="combat-log" id="combat-log-box"></div>
+
+        <button class="btn-fugir" id="btn-fugir">Encerrar Luta</button>
+      </div>
+
+      <div class="fighter-status" id="status-p2">
+        <div class="fighter-header">
+          <div class="fighter-thumb" id="thumb-p2"></div>
+          <div class="fighter-info">
+            <div class="fighter-name" id="name-p2">Player 2</div>
+            <div class="fighter-meta">Nv. <span id="nv-p2">-</span> | <span id="class-p2">Classe</span></div>
+          </div>
+        </div>
+        
+        <div class="bar-bg hp-bar-bg">
+          <div class="bar-fill hp-bar-fill" id="hp-fill-p2" style="float: right;"></div>
+          <div class="bar-text" id="hp-text-p2">--/-- HP</div>
+        </div>
+        
+        <div class="bar-bg en-bar-bg">
+          <div class="bar-fill en-bar-fill" id="en-fill-p2" style="float: right;"></div>
+          <div class="bar-text en-text" id="en-text-p2">⚡ --/--</div>
+        </div>
+
+        <div class="fighter-skills" id="skills-p2">
+          </div>
+      </div>
+
+    </div>
+
+    <script>
+      // @ts-nocheck
+      import { arenaState, combatLog, addLog, takeDamage } from '../scripts/store.js';
+      import { resolveD20Clash } from '../scripts/game/CombatEngine.js'; 
+
+      let isAnimating = false;
+
+      document.getElementById('btn-fugir').addEventListener('click', () => {
+        if (confirm("Quer mesmo encerrar a luta?")) {
+          arenaState.set({ isFighting: false, turn: 1, activePlayer: 'player1', player1: null, player2: null });
+          window.location.href = '/';
+        }
+      });
+
+      function setIdleSprites(state) {
+        if (state.player1.isDead) {
+          document.getElementById('sprite-p1').style.backgroundImage = "url('/assets/arena/Player-Derrotado.png')";
+          document.getElementById('sprite-p2').style.backgroundImage = "url('/assets/arena/Player-Vitorioso.png')";
+        } else if (state.player2.isDead) {
+          document.getElementById('sprite-p2').style.backgroundImage = "url('/assets/arena/Player-Derrotado.png')";
+          document.getElementById('sprite-p1').style.backgroundImage = "url('/assets/arena/Player-Vitorioso.png')";
+        } else {
+          document.getElementById('sprite-p1').style.backgroundImage = "url('/assets/arena/Player-Base.png')";
+          document.getElementById('sprite-p2').style.backgroundImage = "url('/assets/arena/Player-Base.png')";
+        }
+      }
+
+      function updatePlayerDash(htmlId, playerObj) {
+        document.getElementById(`name-${htmlId}`).innerText = playerObj.name;
+        document.getElementById(`nv-${htmlId}`).innerText = playerObj.nivel || 1;
+        document.getElementById(`class-${htmlId}`).innerText = playerObj.charClass || 'Sem Classe';
+        
+        const defaultThumb = 'https://via.placeholder.com/150/222222/555555?text=Sem+Foto';
+        document.getElementById(`thumb-${htmlId}`).style.backgroundImage = `url('${playerObj.image || defaultThumb}')`;
+
+        const hpPercent = (playerObj.vida / playerObj.vidaMax) * 100;
+        document.getElementById(`hp-fill-${htmlId}`).style.width = `${hpPercent}%`;
+        document.getElementById(`hp-text-${htmlId}`).innerText = `${playerObj.vida} / ${playerObj.vidaMax} HP`;
+
+        const enPercent = (playerObj.energia / playerObj.energiaMax) * 100;
+        document.getElementById(`en-fill-${htmlId}`).style.width = `${enPercent}%`;
+        document.getElementById(`en-text-${htmlId}`).innerText = `⚡ ${playerObj.energia} / ${playerObj.energiaMax}`;
+
+        // Skills (Badges) - Transforma o array de skills em divzinhas formatadas
+        const skillsContainer = document.getElementById(`skills-${htmlId}`);
+        if (playerObj.skills && playerObj.skills.length > 0) {
+          skillsContainer.innerHTML = playerObj.skills.map(skill => `<span class="skill-badge">${skill}</span>`).join('');
+        } else {
+          skillsContainer.innerHTML = '<span class="skill-badge" style="color: #666; border-color: #333;">Nenhuma Skill</span>';
+        }
+      }
+
+      arenaState.subscribe((state) => {
+        if (!state.isFighting) { window.location.href = '/'; return; }
+
+        updatePlayerDash('p1', state.player1);
+        updatePlayerDash('p2', state.player2);
+
+        const activeName = state[state.activePlayer].name;
+        document.getElementById('turn-indicator').innerText = `Turno ${state.turn} | Vez de: ${activeName}`;
+
+        const btnAtacar = document.getElementById('btn-atacar');
+        if (state.player1.isDead || state.player2.isDead) {
+          btnAtacar.disabled = true;
+          btnAtacar.innerText = "LUTA ENCERRADA";
+        }
+
+        if (!isAnimating) {
+          setIdleSprites(state);
+        }
+      });
+
+      const logBox = document.getElementById('combat-log-box');
+      combatLog.subscribe((logs) => {
+        logBox.innerHTML = '';
+        logs.forEach(msg => {
+          const div = document.createElement('div');
+          div.className = 'log-entry';
+          div.innerText = msg;
+          logBox.appendChild(div);
+        });
+        logBox.scrollTop = logBox.scrollHeight;
+      });
+
+      document.getElementById('btn-atacar').addEventListener('click', () => {
+        if (isAnimating) return; 
+        
+        const state = arenaState.get();
+        const attackerId = state.activePlayer; 
+        const defenderId = attackerId === 'player1' ? 'player2' : 'player1';
+        
+        const attacker = state[attackerId];
+        const defender = state[defenderId];
+
+        const atkHtmlId = attackerId === 'player1' ? 'p1' : 'p2';
+        const defHtmlId = defenderId === 'player1' ? 'p1' : 'p2';
+
+        isAnimating = true;
+        document.getElementById('btn-atacar').disabled = true;
+
+        const rollAtk = Math.floor(Math.random() * 20) + 1;
+        const rollDef = Math.floor(Math.random() * 20) + 1;
+        const result = resolveD20Clash(attacker, defender, rollAtk, rollDef);
+
+        const targetArenaId = result.target === attacker.id ? attackerId : defenderId;
+
+        const spriteAtk = document.getElementById(`sprite-${atkHtmlId}`);
+        const spriteDef = document.getElementById(`sprite-${defHtmlId}`);
+
+        let atkImg = rollAtk === 20 ? 'Player-AtaqueCrit.png' : 'Player-Ataque.png';
+        let defImg = rollDef === 20 ? 'Player-DefesaCrit.png' : 'Player-Defesa.png';
+
+        spriteAtk.style.backgroundImage = `url('/assets/arena/${atkImg}')`;
+        spriteAtk.classList.add('attacking');
+        
+        spriteDef.style.backgroundImage = `url('/assets/arena/${defImg}')`;
+
+        setTimeout(() => {
+          addLog(`🎲 ${attacker.name} [${rollAtk}] VS [${rollDef}] ${defender.name}`);
+          addLog(result.msg);
+
+          if (result.damage > 0 && result.target) {
+            takeDamage(targetArenaId, result.damage); 
+            
+            const targetHtmlId = targetArenaId === 'player1' ? 'p1' : 'p2';
+            const targetSprite = document.getElementById(`sprite-${targetHtmlId}`);
+            const dmgImg = result.damage >= 19 ? 'Player-DanoCrit.png' : 'Player-Dano.png';
+            
+            targetSprite.style.backgroundImage = `url('/assets/arena/${dmgImg}')`;
+            targetSprite.classList.add('taking-hit');
+
+            if (targetArenaId === attackerId && rollDef !== 1) {
+              spriteDef.style.backgroundImage = `url('/assets/arena/Player-Counter.png')`;
+            }
+          }
+
+          setTimeout(() => {
+            spriteAtk.classList.remove('attacking', 'taking-hit');
+            spriteDef.classList.remove('attacking', 'taking-hit');
+
+            const stateAfterHit = arenaState.get(); 
+
+            if (!stateAfterHit.player1.isDead && !stateAfterHit.player2.isDead) {
+              arenaState.setKey('activePlayer', defenderId);
+              if (defenderId === 'player1') {
+                arenaState.setKey('turn', stateAfterHit.turn + 1);
+              }
+            }
+
+            isAnimating = false;
+            setIdleSprites(stateAfterHit);
+            
+            if (!stateAfterHit.player1.isDead && !stateAfterHit.player2.isDead) {
+              document.getElementById('btn-atacar').disabled = false;
+            }
+          }, 1200);
+
+        }, 400); 
+      });
+    </script>
+  </body>
+</html>

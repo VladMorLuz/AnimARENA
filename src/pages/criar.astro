@@ -1,0 +1,172 @@
+---
+// src/pages/criar.astro
+---
+
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AnimARENA - Forjar Lutador</title>
+    <style>
+      :root {
+        --bg-color: #121212;
+        --card-bg: #1e1e1e;
+        --text-color: #f1f1f1;
+        --accent: #e53935;
+      }
+      
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: 'Segoe UI', sans-serif;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      h1 { color: var(--accent); text-transform: uppercase; }
+
+      form {
+        background-color: var(--card-bg);
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid #333;
+        width: 100%;
+        max-width: 500px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      label { font-weight: bold; }
+
+      input[type="text"], textarea {
+        width: 100%;
+        padding: 10px;
+        background-color: #2a2a2a;
+        border: 1px solid #444;
+        color: white;
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
+
+      .skills-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        background: #222;
+        padding: 10px;
+        border-radius: 4px;
+      }
+
+      .btn-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      button {
+        flex: 1;
+        padding: 12px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      .btn-save { background-color: var(--accent); color: white; }
+      .btn-save:hover { background-color: #b71c1c; }
+      
+      .btn-back { background-color: #555; color: white; }
+      .btn-back:hover { background-color: #777; }
+    </style>
+  </head>
+  <body>
+    <h1>Forjar Lutador</h1>
+
+    <form id="form-criar">
+      <div>
+        <label for="nome">Nome do Personagem *</label>
+        <input type="text" id="nome" required placeholder="Ex: Guts">
+      </div>
+
+      <div>
+        <label for="classe">Classe (Placeholder) *</label>
+        <input type="text" id="classe" required placeholder="Ex: Berserker">
+      </div>
+
+      <div>
+        <label for="historia">História / Lore (Opcional)</label>
+        <textarea id="historia" rows="3" placeholder="Qual a fita desse maluco?"></textarea>
+      </div>
+
+      <div>
+        <label>Imagem (Link da web OU Arquivo do PC)</label>
+        <input type="text" id="imagem-url" placeholder="https://link-da-imagem.com/foto.jpg" style="margin-bottom: 5px;">
+        <input type="file" id="imagem-file" accept="image/*" style="background: #222; padding: 5px;">
+      </div>
+
+      <div>
+        <label>Escolha 2 Habilidades *</label>
+        <div class="skills-container">
+          <label><input type="checkbox" name="skill" value="Golpe Sujo"> Golpe Sujo</label>
+          <label><input type="checkbox" name="skill" value="Bola de Fogo"> Bola de Fogo</label>
+          <label><input type="checkbox" name="skill" value="Cura Rápida"> Cura Rápida</label>
+          <label><input type="checkbox" name="skill" value="Escudo de Pedra"> Escudo de Pedra</label>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-back" id="btn-voltar">Voltar</button>
+        <button type="submit" class="btn-save">Criar Ficha</button>
+      </div>
+    </form>
+
+    <script>
+      // @ts-nocheck
+      import { createCharacter } from '../scripts/store.js';
+
+      const form = document.getElementById('form-criar');
+      const btnVoltar = document.getElementById('btn-voltar');
+
+      btnVoltar.addEventListener('click', () => {
+        window.location.href = '/';
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const nome = document.getElementById('nome').value;
+        const classe = document.getElementById('classe').value;
+        const historia = document.getElementById('historia').value;
+        
+        const checkboxes = document.querySelectorAll('input[name="skill"]:checked');
+        if (checkboxes.length !== 2) {
+          alert('Porra, presta atenção! Escolha exatamente 2 habilidades.');
+          return;
+        }
+        const skillsSelecionadas = Array.from(checkboxes).map(cb => cb.value);
+
+        const inputUrl = document.getElementById('imagem-url').value;
+        const inputFile = document.getElementById('imagem-file').files[0];
+
+        const finalizarEsalvar = (imagemFinal) => {
+          createCharacter(nome, classe, historia, imagemFinal, skillsSelecionadas);
+          window.location.href = '/';
+        };
+
+        if (inputFile) {
+          const reader = new FileReader();
+          reader.onload = (event) => finalizarEsalvar(event.target.result);
+          reader.readAsDataURL(inputFile);
+        } else {
+          finalizarEsalvar(inputUrl);
+        }
+      });
+    </script>
+  </body>
+</html>

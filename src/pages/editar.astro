@@ -1,0 +1,271 @@
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AnimARENA - Ajustar Conta</title>
+    <style>
+      :root {
+        --bg-color: #121212;
+        --card-bg: #1e1e1e;
+        --text-color: #f1f1f1;
+        --accent: #e53935;
+        --danger: #b71c1c;
+      }
+      
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: 'Segoe UI', sans-serif;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      h1 { color: var(--accent); text-transform: uppercase; }
+
+      form {
+        background-color: var(--card-bg);
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid #333;
+        width: 100%;
+        max-width: 500px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      label { font-weight: bold; margin-bottom: 5px; display: block; }
+
+      input[type="text"], textarea {
+        width: 100%;
+        padding: 10px;
+        background-color: #2a2a2a;
+        border: 1px solid #444;
+        color: white;
+        border-radius: 4px;
+        box-sizing: border-box;
+      }
+
+      .skills-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        background: #222;
+        padding: 10px;
+        border-radius: 4px;
+      }
+
+      .btn-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      button {
+        flex: 1;
+        padding: 12px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      .btn-save { background-color: var(--accent); color: white; }
+      .btn-save:hover { background-color: #b71c1c; }
+      
+      .btn-back { background-color: #555; color: white; }
+      .btn-back:hover { background-color: #777; }
+
+      .danger-zone {
+        margin-top: 20px;
+        border-top: 2px dashed #444;
+        padding-top: 20px;
+        width: 100%;
+        max-width: 500px;
+        background: rgba(183, 28, 28, 0.1);
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid var(--danger);
+      }
+
+      .status-group {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 15px;
+      }
+
+      .btn-delete {
+        background-color: var(--danger);
+        color: white;
+        width: 100%;
+      }
+      .btn-delete:hover { background-color: #8c1212; }
+    </style>
+  </head>
+  <body>
+    <h1>Forjar Lutador (Editor)</h1>
+
+    <form id="form-editar">
+      <div>
+        <label for="nome">Nome do Personagem *</label>
+        <input type="text" id="nome" required>
+      </div>
+
+      <div>
+        <label for="classe">Classe (Placeholder) *</label>
+        <input type="text" id="classe" required>
+      </div>
+
+      <div>
+        <label for="historia">História / Lore (Opcional)</label>
+        <textarea id="historia" rows="3"></textarea>
+      </div>
+
+      <div>
+        <label>Imagem (Link OU Arquivo)</label>
+        <div id="preview-imagem" style="height: 100px; width: 100%; background-size: cover; background-position: top center; border-radius: 4px; border: 1px solid #444; margin-bottom: 5px;"></div>
+        <input type="text" id="imagem-url" placeholder="URL da foto..." style="margin-bottom: 5px;">
+        <input type="file" id="imagem-file" accept="image/*" style="background: #222; padding: 5px;">
+      </div>
+
+      <div>
+        <label>Escolha 2 Habilidades *</label>
+        <div class="skills-container">
+          <label><input type="checkbox" name="skill" value="Golpe Sujo"> Golpe Sujo</label>
+          <label><input type="checkbox" name="skill" value="Bola de Fogo"> Bola de Fogo</label>
+          <label><input type="checkbox" name="skill" value="Cura Rápida"> Cura Rápida</label>
+          <label><input type="checkbox" name="skill" value="Escudo de Pedra"> Escudo de Pedra</label>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-back" id="btn-voltar">Voltar</button>
+        <button type="submit" class="btn-save">Salvar Alterações</button>
+      </div>
+    </form>
+
+    <div class="danger-zone">
+      <div class="status-group">
+        <label for="isDead">Status Vital:</label>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <input type="checkbox" id="isDead" style="transform: scale(1.5);">
+          <span id="status-text" style="font-weight: bold; color: #4CAF50;">✅ VIVO E BEM</span>
+        </div>
+      </div>
+      <button type="button" class="btn-delete" id="btn-deletar">🗑️ DELETAR PERSONAGEM PARA SEMPRE</button>
+    </div>
+
+    <script>
+      // @ts-nocheck
+      import { characterRoster, updateCharacter, deleteCharacter } from '../scripts/store.js';
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const charId = urlParams.get('id');
+
+      if (!charId) { window.location.href = '/'; }
+
+      const roster = characterRoster.get();
+      const char = roster.find(c => c.id === charId);
+
+      if (!char) { window.location.href = '/'; }
+
+      document.getElementById('nome').value = char.name;
+      document.getElementById('classe').value = char.charClass;
+      document.getElementById('historia').value = char.story;
+      document.getElementById('imagem-url').value = char.image || ''; // Pode ser URL vazia
+      
+      const preview = document.getElementById('preview-imagem');
+      if (char.image) {
+        preview.style.backgroundImage = `url('${char.image}')`;
+      } else {
+        preview.style.background = '#333';
+        preview.innerHTML = '<span style="display:block; text-align:center; padding-top: 40px; color: #777;">Sem Foto</span>';
+      }
+
+      char.skills.forEach(skillName => {
+        const checkbox = document.querySelector(`input[name="skill"][value="${skillName}"]`);
+        if (checkbox) checkbox.checked = true;
+      });
+
+      const deadCheckbox = document.getElementById('isDead');
+      const statusText = document.getElementById('status-text');
+      deadCheckbox.checked = char.isDead;
+      
+      // Atualiza o texto do status na hora
+      const updateStatusVisual = () => {
+        if (deadCheckbox.checked) {
+          statusText.innerHTML = '☠️ FOI DE ARRASTA PRA CIMA';
+          statusText.style.color = '#e53935';
+        } else {
+          statusText.innerHTML = '✅ VIVO E BEM';
+          statusText.style.color = '#4CAF50';
+        }
+      };
+      updateStatusVisual();
+      
+      deadCheckbox.addEventListener('change', updateStatusVisual);
+
+
+      // ==========================================
+      // Lógica de Salvar as Alterações
+      // ==========================================
+      const form = document.getElementById('form-editar');
+      const btnVoltar = document.getElementById('btn-voltar');
+
+      btnVoltar.addEventListener('click', () => { window.location.href = '/'; });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const checkboxes = document.querySelectorAll('input[name="skill"]:checked');
+        if (checkboxes.length !== 2) {
+          alert('Porra, presta atenção! Tem que escolher exatamente 2 habilidades.');
+          return;
+        }
+        const skillsSelecionadas = Array.from(checkboxes).map(cb => cb.value);
+
+        const inputUrl = document.getElementById('imagem-url').value;
+        const inputFile = document.getElementById('imagem-file').files[0];
+
+        const finalizarAtualizacao = (imagemFinal) => {
+          const updatedData = {
+            name: document.getElementById('nome').value,
+            charClass: document.getElementById('classe').value,
+            story: document.getElementById('historia').value,
+            image: imagemFinal,
+            skills: skillsSelecionadas,
+            isDead: deadCheckbox.checked // Pega o status do checkbox
+          };
+
+          updateCharacter(charId, updatedData);
+          window.location.href = '/'; // Volta pra casa
+        };
+
+        if (inputFile) {
+          const reader = new FileReader();
+          reader.onload = (event) => finalizarAtualizacao(event.target.result);
+          reader.readAsDataURL(inputFile);
+        } else {
+          finalizarAtualizacao(inputUrl);
+        }
+      });
+
+      // ==========================================
+      // Lógica de Deletar
+      // ==========================================
+      document.getElementById('btn-deletar').addEventListener('click', () => {
+        if (confirm(`⚠️ TEM CERTEZA? Você vai deletar "${char.name}" pra sempre! Não tem volta.`)) {
+          deleteCharacter(charId);
+          window.location.href = '/';
+        }
+      });
+
+    </script>
+  </body>
+</html>
